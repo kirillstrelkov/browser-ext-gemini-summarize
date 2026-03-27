@@ -1,4 +1,4 @@
-.PHONY: all clean build fmt
+.PHONY: all clean build fmt tag
 
 all: clean install_dep fmt build 
 
@@ -14,3 +14,8 @@ install_dep:
 
 build: clean
 	npm run release
+
+tag:
+	@export VERSION=$$(jq -r ".version" package.json); \
+	git tag v$$VERSION || true
+	git push --tags
