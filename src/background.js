@@ -1,7 +1,6 @@
 let selectedTextForPopup = "";
 
 chrome.runtime.onInstalled.addListener(() => {
-  // It's a good practice to remove all previous context menus before creating a new one.
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
       id: "rcm-summarize",
@@ -34,23 +33,19 @@ function findPageContent() {
 }
 
 function openSummarizePopup(text) {
+  var url = "src/popup/not_found.html";
+
   if (text && text.trim()) {
+    url = "src/popup/popup.html";
     selectedTextForPopup = text;
-    chrome.windows.create({
-      url: chrome.runtime.getURL("src/popup/popup.html"),
-      type: "popup",
-      width: 800,
-      height: 600,
-    });
-  } else {
-    chrome.notifications.create({
-      type: "basic",
-      iconUrl: "icons/icon-128.png",
-      title: "No Content Found",
-      message:
-        "Could not find any text to summarize. Please select text manually.",
-    });
   }
+
+  chrome.windows.create({
+    url: chrome.runtime.getURL(url),
+    type: "popup",
+    width: 800,
+    height: 600,
+  });
 }
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
