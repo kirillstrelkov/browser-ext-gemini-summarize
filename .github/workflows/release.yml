@@ -20,10 +20,10 @@ jobs:
           node-version: "20"
 
       - name: Install dependencies
-        run: npm install
+        run: make install_dep
 
       - name: Build release artifacts
-        run: npm run release
+        run: make build
 
       - name: Create GitHub Release and Upload Assets
         uses: softprops/action-gh-release@v2
