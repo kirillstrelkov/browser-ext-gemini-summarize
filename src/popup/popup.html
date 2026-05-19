@@ -5,6 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link
       rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined"
+    />
+    <link
+      rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/beercss@4.0.21/dist/cdn/beer.min.css"
     />
     <script
@@ -17,38 +21,71 @@
   </head>
 
   <body>
-    <main class="responsive">
-      <details id="advanced-options">
-        <summary>Advanced options</summary>
-        <div class="padding">
-          <details id="expert-settings">
-            <summary>Expert settings</summary>
-            <div class="padding">
-              <div class="field label border">
-                <input type="text" id="api-url" />
-                <label for="api-url">API URL</label>
-              </div>
-              <div class="field label border">
-                <input type="text" id="api-key" />
-                <label for="api-key">API Key</label>
-              </div>
-              <div class="field label border textarea">
-                <textarea id="prompt-template"></textarea>
-                <label for="prompt-template">Prompt template</label>
-              </div>
-              <button id="update-settings" type="button">
-                Update settings
-              </button>
-            </div>
-          </details>
-          <div class="field label border textarea">
-            <textarea id="textarea-input" readonly></textarea>
-            <label for="textarea-input">Input text for prompt</label>
+    <header>
+      <div class="row padding">
+        <button class="circle transparent" id="toggle-settings">
+          <i>menu</i>
+        </button>
+        <h6 class="max small">Summarize with AI</h6>
+      </div>
+    </header>
+
+    <div id="settings-panel" class="padding">
+      <article class="secondary-container">
+        <h6>Expert settings</h6>
+        <div class="grid padding">
+          <div class="field label border s12">
+            <input type="text" id="api-url" />
+            <label for="api-url">API URL</label>
+          </div>
+          <div class="field label border s12">
+            <input type="text" id="api-key" />
+            <label for="api-key">API Key</label>
+          </div>
+          <div class="field label border textarea s12">
+            <textarea id="prompt-template" rows="10"></textarea>
+            <label for="prompt-template">Prompt template</label>
+          </div>
+          <div class="s12 right-align">
+            <button id="update-settings" type="button">Update settings</button>
           </div>
         </div>
-      </details>
+      </article>
+    </div>
 
-      <div id="html-output" class="padding"></div>
-    </main>
+    <div id="chat-messages" class="grid scroll padding"></div>
+
+    <div id="input-row" class="row padding">
+      <div class="field border round max no-margin">
+        <textarea
+          id="user-input"
+          placeholder="Ask a follow-up…"
+          rows="2"
+        ></textarea>
+      </div>
+      <button id="send-button" type="button" class="circle">
+        <i>send</i>
+      </button>
+    </div>
+
+    <div id="toggle-input-nav" class="right-align padding">
+      <button id="toggle-input" type="button">
+        <i>add</i>
+        Ask follow-up
+      </button>
+    </div>
+
+    <dialog id="loading-dialog" popover="manual">
+      <p>Thinking…</p>
+      <progress></progress>
+    </dialog>
+
+    <dialog id="error-dialog" popover>
+      <h6 class="small">Error</h6>
+      <p id="error-message"></p>
+      <div class="right-align">
+        <button id="error-close">OK</button>
+      </div>
+    </dialog>
   </body>
 </html>
