@@ -20,3 +20,6 @@ tag:
 	@export VERSION=$$(jq -r ".version" package.json); \
 	git tag v$$VERSION || true
 	git push --tags
+
+fix_styles:
+	./fix_styles.sh

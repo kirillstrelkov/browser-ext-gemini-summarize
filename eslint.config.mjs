@@ -13,7 +13,6 @@ export default defineConfig([
       globals: {
         ...globals.browser,
         ...globals.webextensions,
-        showdown: "readonly",
       },
     },
   },
@@ -41,5 +40,5 @@ export default defineConfig([
     language: "markdown/commonmark",
     extends: ["markdown/recommended"],
   },
-  globalIgnores(["src/popup/showdown.min.js", "package-lock.json", "dist/"]),
+  globalIgnores(["src/lib/beer.min.js", "package-lock.json", "dist/"]),
 ]);
