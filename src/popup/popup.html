@@ -3,64 +3,52 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light dark" />
-    <link rel="stylesheet" href="pico.fluid.classless.min.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/beercss@4.0.21/dist/cdn/beer.min.css"
+    />
+    <script
+      type="module"
+      src="https://cdn.jsdelivr.net/npm/beercss@4.0.21/dist/cdn/beer.min.js"
+    ></script>
     <script src="showdown.min.js"></script>
     <script src="popup.js"></script>
     <title>Summarize with AI</title>
   </head>
 
   <body>
-    <main>
-      <article>
-        <details id="advanced-options">
-          <summary>Advanced options</summary>
-          <article>
-            <details id="expert-settings">
-              <summary>Expert settings</summary>
-              <form>
-                <fieldset>
-                  <label for="api-url">API url</label>
-                  <input
-                    type="text"
-                    id="api-url"
-                    placeholder="Enter your API url, $GEMINI_API_KEY will be replaced with your API Key"
-                  />
+    <main class="responsive">
+      <details id="advanced-options">
+        <summary>Advanced options</summary>
+        <div class="padding">
+          <details id="expert-settings">
+            <summary>Expert settings</summary>
+            <div class="padding">
+              <div class="field label border">
+                <input type="text" id="api-url" />
+                <label for="api-url">API URL</label>
+              </div>
+              <div class="field label border">
+                <input type="text" id="api-key" />
+                <label for="api-key">API Key</label>
+              </div>
+              <div class="field label border textarea">
+                <textarea id="prompt-template"></textarea>
+                <label for="prompt-template">Prompt template</label>
+              </div>
+              <button id="update-settings" type="button">
+                Update settings
+              </button>
+            </div>
+          </details>
+          <div class="field label border textarea">
+            <textarea id="textarea-input" readonly></textarea>
+            <label for="textarea-input">Input text for prompt</label>
+          </div>
+        </div>
+      </details>
 
-                  <label for="api-key">API Key</label>
-                  <input
-                    type="text"
-                    id="api-key"
-                    placeholder="Enter your API key"
-                  />
-
-                  <label for="prompt-template">Prompt template</label>
-                  <textarea
-                    id="prompt-template"
-                    placeholder="Enter your prompt template, use $TEXT for text that will be included"
-                  ></textarea>
-                </fieldset>
-                <button id="update-settings" type="button">
-                  Update settings
-                </button>
-              </form>
-            </details>
-            <hr />
-            <form>
-              <fieldset>
-                <label for="textarea-input">Input text for prompt</label>
-                <textarea
-                  id="textarea-input"
-                  placeholder="Enter your text..."
-                  readonly
-                ></textarea>
-              </fieldset>
-            </form>
-          </article>
-        </details>
-      </article>
-
-      <article id="html-output"></article>
+      <div id="html-output" class="padding"></div>
     </main>
   </body>
 </html>
