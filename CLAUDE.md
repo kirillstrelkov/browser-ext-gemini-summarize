@@ -30,7 +30,7 @@ There are no automated tests. Validation is done via `npm run lint` (ESLint) and
 
 ## Architecture
 
-This is a browser extension that adds a context menu item ("Summarize with AI") to send selected text or page content to the Google Gemini API and display the Markdown-rendered summary in a popup.
+This is a browser extension that adds a context menu item ("Summarize with AI") to send selected text or page content to the Google Gemini API and display the HTML response in a chat-style popup.
 
 **No build transpilation or bundling** — source files are shipped directly.
 
@@ -40,16 +40,17 @@ This is a browser extension that adds a context menu item ("Summarize with AI") 
 2. `background.js` extracts selected text (or main page content) and opens an 800×600 popup window
 3. `popup.js` receives the text via `chrome.runtime.sendMessage` / `onMessage`
 4. `popup.js` reads settings from `chrome.storage.local` (API key, URL, prompt template)
-5. `popup.js` POSTs to the Gemini API and renders the Markdown response using Showdown.js
+5. `popup.js` POSTs to the Gemini API and renders the HTML response directly via `innerHTML`
 6. If no text can be extracted, `not_found.html` is shown instead
 
 ### Key source files
 
 - [src/background.js](src/background.js) — context menu registration, text extraction, popup launcher
-- [src/popup/popup.js](src/popup/popup.js) — API calls, settings persistence, Markdown rendering
-- [src/popup/popup.html](src/popup/popup.html) — UI with collapsible "Advanced options" / "Expert settings" sections
-- [src/popup/showdown.min.js](src/popup/showdown.min.js) — bundled Markdown→HTML library (do not lint/edit)
-- Beer CSS is loaded from `cdn.jsdelivr.net` (version pinned in both HTML files and CSP in manifests)
+- [src/popup/popup.js](src/popup/popup.js) — API calls, settings persistence, HTML rendering
+- [src/popup/popup.html](src/popup/popup.html) — chat UI with toggleable "Expert settings" panel
+- [src/popup/popup.css](src/popup/popup.css) — layout rules (body flex column, chat area flex growth)
+- [src/lib/](src/lib/) — bundled third-party assets (Beer CSS, Material Symbols); do not lint/edit
+- [fix_styles.sh](fix_styles.sh) — downloads and patches CDN assets into `src/lib/`
 
 ### Dual-manifest browser support
 
@@ -62,8 +63,8 @@ This is a browser extension that adds a context menu item ("Summarize with AI") 
 
 ### Settings stored in `chrome.storage.local`
 
-- `apiKey` — Gemini API key
-- `apiUrl` — Gemini API endpoint
-- `promptTemplate` — prompt sent to Gemini (must contain `{text}` placeholder)
+- `API_KEY` — Gemini API key
+- `API_URL` — Gemini API endpoint (must contain `$GEMINI_API_KEY` placeholder)
+- `PROMPT_TEMPLATE` — prompt sent to Gemini (must contain `$TEXT` placeholder)
 
 These are validated in `popup.js` before each API call and can be edited in the "Expert settings" panel in the popup UI.

@@ -1,114 +1,82 @@
 # Browser Extension: Summarize with AI
 
-This project is a Browser extension that uses the Gemini API to summarize selected text from web pages and renders the result as Markdown.
+A browser extension that uses the Gemini API to summarize selected text from web pages, displayed in a chat-style popup.
 
 ## Features
 
-- Summarize any selected text on a webpage via a right-click context menu.
-- Displays the summarized text in a clean, readable popup window.
-- Renders the API response as Markdown using [Showdown.js](http://showdownjs.com/).
-- Styled with [Beer CSS](https://www.beercss.com) for a Material Design 3 look that supports light and dark modes.
-- Customizable settings for advanced users:
-  - API URL
-  - API Key
-  - Prompt Template
+- Summarize any selected text via a right-click context menu.
+- Chat interface — ask follow-up questions about the summarized content.
+- Responses rendered as HTML directly from the model.
+- Styled with [Beer CSS](https://www.beercss.com) (Material Design 3, bundled locally).
+- Customizable expert settings: API URL, API Key, Prompt Template.
+- All assets bundled locally — no external requests at runtime.
 
 ## Technology Stack
 
-- **JavaScript / HTML / CSS**: Core web technologies used for building the extension UI and logic.
-- **[Showdown.js](http://showdownjs.com/)**: A Markdown to HTML converter used to render the structured responses from the Gemini API directly within the extension's popup.
-- **[Beer CSS](https://www.beercss.com)**: A Material Design 3 CSS framework that provides modern styling, responsive layouts, and automatic dark/light mode support for the popup UI. Loaded from CDN.
+- **JavaScript / HTML / CSS**: Core extension UI and logic.
+- **[Beer CSS](https://www.beercss.com)**: Material Design 3 framework bundled in `src/lib/`.
 
-### Development Tools & Libraries
+### Development Tools
 
-- **ESLint** (with plugins `@eslint/js`, `@eslint/json`, `@eslint/markdown`): Used to enforce code quality, catch potential errors, and maintain a consistent coding standard across JavaScript, JSON, and Markdown files. Accessed via `npm run lint`.
-- **Prettier**: An opinionated code formatter that ensures all source files adhere to a uniform aesthetic style. Accessed via `npm run fmt`.
-- **Globals**: Used in tandem with ESLint to define global variable environments (e.g., identifying browser-specific objects like `chrome` and `browser` without throwing errors).
-- **Inquirer**: A library providing interactive command-line interfaces, included as a development dependency.
-- **Node.js & npm**: Provide the runtime environment and package management for running development scripts and managing dependencies.
-- **Make**: Utilized via the `Makefile` to automate workflows such as installing dependencies, formatting code, building the extension, and tagging git versions.
-- **Zip**: A system utility executed during the `npm run release` script to compress the extension files into standalone `.zip` packages for Firefox and Chrome distribution.
+- **ESLint**: Code quality (`npm run lint`).
+- **Prettier**: Code formatting (`npm run fmt`).
+- **Make / npm scripts**: Build automation.
+- **Zip**: Packages the extension into `.zip` files for distribution.
 
 ## Project Structure
 
-```bash
+```text
 browser-ext-gemini-summarize/
-├── icons/                     # Extension icons
+├── icons/
 ├── src/
-│   ├── background.js          # Handles context menu and opening the popup
+│   ├── background.js          # Context menu, text extraction, popup launcher
+│   ├── lib/                   # Bundled third-party assets (Beer CSS, Material Symbols)
 │   └── popup/
-│       ├── popup.html         # Popup UI
-│       ├── popup.js           # Popup logic, settings, and API requests
-│       ├── ...                # CSS and JS libraries
-├── .eslint.config.mjs         # ESLint configuration
-├── manifest_gc.json           # Manifest for Google Chrome
-├── manifest_ff.json           # Manifest for Firefox
-├── package.json               # Node.js dependencies and scripts
-└── README.md                  # This file
+│       ├── popup.html
+│       ├── popup.js
+│       ├── popup.css
+│       └── not_found.html
+├── fix_styles.sh              # Script to download/patch src/lib assets
+├── manifest_gc.json           # Chrome (MV3)
+├── manifest_ff.json           # Firefox (MV2)
+└── package.json
 ```
 
-## Installation Firefox
+## Installation
 
-1. Clone the repository or download the source code.
-2. Open Firefox and go to `about:debugging`.
-3. Click "This Firefox" > "Load Temporary Add-on".
-4. Select the `manifest.json` file from the project directory.
+### Firefox
 
-## Installation Chrome
+1. Go to `about:debugging` → "This Firefox" → "Load Temporary Add-on".
+2. Select `manifest.json` from the project directory.
 
-1. Clone the repository or download the source code.
-2. Open Chrome and go to `chrome://extensions`.
-3. Enable "Developer mode" in the top right corner.
-4. Click "Load unpacked".
-5. Select the project directory.
+### Chrome
 
-## Usage
-
-- Right-click selected text to access the extension's context menu.
-- Alternatively, right-click anywhere on the page to automatically find and summarize the main content.
-- Choose "Summarize with AI" to open the popup window.
-- The popup displays input/output areas and advanced settings.
+1. Go to `chrome://extensions` and enable "Developer mode".
+2. Click "Load unpacked" and select the project directory.
 
 ## Development
 
-### Local Setup
+```bash
+git clone <repository-url>
+cd browser-ext-gemini-summarize
+npm install
 
-1. **Clone and Install Dependencies**
+# Prepare manifest for your browser
+npm run make:gc   # Chrome
+npm run make:ff   # Firefox
+```
 
-   ```bash
-   git clone <repository-url>
-   cd browser-ext-gemini-summarize
-   npm install
-   ```
+Then load the extension as described above.
 
-2. **Prepare Manifest for Development**
-   The project uses different manifest files for Chrome and Firefox. Run the appropriate command to create the `manifest.json` file for your development browser.
-   - For **Chrome**: `npm run make:gc`
-   - For **Firefox**: `npm run make:ff`
+### Scripts
 
-3. **Load the Extension**
-   Follow the instructions in the "Installation" section to load the unpacked extension into your browser.
-
-### Available Scripts
-
-- **Code Quality**
-  - `npm run lint`: Check code style with ESLint.
-  - `npm run fmt`: Format the code with Prettier.
-
-- **Building for Release**
-  To create distributable `.zip` files for both browsers in the `dist/` directory, run:
-
-  ```bash
-  npm run release
-  ```
-
-- **Cleanup**
-  - `npm run clean`: Removes the `dist/` directory, `node_modules/`, and the generated `manifest.json`.
-
-## Contributing
-
-Feel free to submit issues or pull requests for improvements and bug fixes.
+| Command | Description |
+| --- | --- |
+| `npm run lint` | ESLint check |
+| `npm run fmt` | Prettier format |
+| `npm run release` | Build `.zip` files in `dist/` |
+| `npm run clean` | Remove `dist/`, `node_modules/`, `manifest.json` |
 
 ## License
 
-This project is licensed under the MIT License.
+MIT
