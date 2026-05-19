@@ -170,26 +170,12 @@ function fillMessageCard(card, title, text, renderAsHtml, useExpansion) {
     const content = document.createElement("div");
     content.className = "padding";
     if (renderAsHtml) {
-      const converter = new showdown.Converter();
-      content.innerHTML = converter.makeHtml(text);
+      content.innerHTML = text;
     } else {
       content.textContent = text;
     }
     card.appendChild(content);
   }
-}
-
-function toPlainPreview(markdownText, maxLen) {
-  const plain = markdownText
-    .replace(/```[\s\S]*?```/g, "")
-    .replace(/`[^`]+`/g, "")
-    .replace(/#{1,6}\s+/g, "")
-    .replace(/[*_~]+/g, "")
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-    .replace(/^\s*[-*+\d.]+\s+/gm, "")
-    .replace(/\s+/g, " ")
-    .trim();
-  return plain.length > maxLen ? plain.slice(0, maxLen) + "…" : plain;
 }
 
 function showLoadingDialog() {
@@ -215,8 +201,27 @@ function loadSettings(callback) {
     API_KEY: null,
     API_URL:
       "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$GEMINI_API_KEY",
-    PROMPT_TEMPLATE:
-      "Summarize the following text in as short and concise a manner as possible, retaining all key information.\n\n<text>\n$TEXT\n</text>\n\nUse markdown as output format.",
+    PROMPT_TEMPLATE: `
+Summarize the following text in as short and concise a manner as possible, retaining all key information.
+
+<text>
+$TEXT
+</text>
+
+All responses should be with pure HTML only — no markdown, no code fences, no preamble. Use only these tags where appropriate:
+
+Text structure: <p>, <br>, <hr>
+Headings: <h1>, <h2>, <h3>, <h4>, <h5>, <h6>
+Lists: <ul>, <ol>, <li>, <dl>, <dt>, <dd>
+Emphasis: <strong>, <em>, <mark>, <small>
+Quotation: <blockquote>, <q>, <cite>
+Code/Technical: <code>, <pre>, <kbd>, <samp>
+Data/Tables: <table>, <thead>, <tbody>, <tr>, <th>, <td>, <caption>
+Sectioning: <section>, <article>, <aside>, <header>, <footer>, <nav>, <main>
+Inline semantic: <abbr>, <time>, <address>, <del>, <ins>, <sup>, <sub>
+
+Only use tags that genuinely fit the content — do not force structure where plain <p> is sufficient.
+      `,
   };
 
   chrome.storage.local.get(["settings"], (data) => {
