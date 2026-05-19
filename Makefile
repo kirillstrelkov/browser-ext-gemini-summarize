@@ -12,7 +12,8 @@ clean:
 install_dep:
 	npm install
 
-build: clean
+build:
+	rm -rf dist
 	npm run release
 
 tag:
