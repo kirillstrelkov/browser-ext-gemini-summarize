@@ -211,7 +211,7 @@ $TEXT
 All responses should be with pure HTML only — no markdown, no code fences, no preamble. Use only these tags where appropriate:
 
 Text structure: <p>, <br>, <hr>
-Headings: <h1>, <h2>, <h3>, <h4>, <h5>, <h6>
+Headings: <h3>, <h4>, <h5>, <h6>
 Lists: <ul>, <ol>, <li>, <dl>, <dt>, <dd>
 Emphasis: <strong>, <em>, <mark>, <small>
 Quotation: <blockquote>, <q>, <cite>
