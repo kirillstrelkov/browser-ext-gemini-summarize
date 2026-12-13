@@ -1,24 +1,26 @@
 {
   "manifest_version": 3,
   "name": "Summarize with Gemini",
-  "version": "1.1.1",
-  "description": "Browser extension that uses Gemini API to summarize text.",
-  "permissions": [
-    "contextMenus",
-    "activeTab",
-    "storage",
-    "scripting",
-    "notifications"
-  ],
+  "version": "1.4.0",
+  "description": "Browser extension that uses Gemini API to summarize text and YouTube videos.",
+  "permissions": ["contextMenus", "activeTab", "storage", "scripting"],
   "background": {
     "service_worker": "src/background.js"
   },
   "action": {
-    "default_popup": "src/popup/popup.html",
+    "default_title": "Summarize with Gemini",
     "default_icon": {
       "16": "icons/icon-16.png",
       "48": "icons/icon-48.png",
       "128": "icons/icon-128.png"
+    }
+  },
+  "commands": {
+    "summarize-page": {
+      "suggested_key": {
+        "default": "Alt+S"
+      },
+      "description": "Summarize selected text, YouTube video, or current page"
     }
   },
   "icons": {
@@ -27,6 +29,6 @@
     "128": "icons/icon-128.png"
   },
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; style-src 'self'; font-src 'self'; object-src 'self'"
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src https: http://localhost:* http://127.0.0.1:*; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
   }
 }

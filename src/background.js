@@ -1,76 +1,185 @@
-let pendingSummaryPayload = null;
+if (typeof importScripts === "function" && !globalThis.SummarizeUtils) {
+  importScripts("shared/utils.js");
+}
 
-chrome.runtime.onInstalled.addListener(() => {
-  chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({
-      id: "rcm-summarize",
-      title: "Summarize with AI",
-      contexts: ["selection", "page", "editable"],
+const { isYouTubeVideoUrl, getCanonicalYouTubeUrl } = globalThis.SummarizeUtils;
+
+const SUMMARY_REQ_PREFIX = "summary_req_";
+const REQUEST_TTL_MS = 10 * 60 * 1000;
+
+function getSessionStorage() {
+  return chrome.storage.session || chrome.storage.local;
+}
+
+function createRequestId() {
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.randomUUID === "function"
+  ) {
+    return crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function storageGet(store, keys) {
+  return new Promise((resolve) => {
+    store.get(keys, (data) => {
+      if (chrome.runtime.lastError) {
+        resolve({});
+        return;
+      }
+      resolve(data || {});
     });
   });
+}
+
+function storageSet(store, items) {
+  return new Promise((resolve) => {
+    store.set(items, () => {
+      void chrome.runtime.lastError;
+      resolve();
+    });
+  });
+}
+
+function storageRemove(store, keys) {
+  return new Promise((resolve) => {
+    store.remove(keys, () => {
+      void chrome.runtime.lastError;
+      resolve();
+    });
+  });
+}
+
+async function cleanupStaleRequests() {
+  const store = getSessionStorage();
+  const all = await storageGet(store, null);
+  const now = Date.now();
+  const staleKeys = [];
+  for (const [key, value] of Object.entries(all)) {
+    if (!key.startsWith(SUMMARY_REQ_PREFIX)) continue;
+    const updatedAt = value?.updatedAt || 0;
+    if (now - updatedAt > REQUEST_TTL_MS) {
+      staleKeys.push(key);
+    }
+  }
+  if (staleKeys.length > 0) {
+    await storageRemove(store, staleKeys);
+  }
+}
+
+async function writeRequestState(requestId, state) {
+  const store = getSessionStorage();
+  await storageSet(store, {
+    [`${SUMMARY_REQ_PREFIX}${requestId}`]: {
+      ...state,
+      updatedAt: Date.now(),
+    },
+  });
+}
+
+function executeScriptSafe(details) {
+  return new Promise((resolve) => {
+    try {
+      chrome.scripting.executeScript(details, (results) => {
+        if (chrome.runtime.lastError) {
+          resolve({ error: chrome.runtime.lastError.message, results: null });
+          return;
+        }
+        resolve({ error: null, results: results || [] });
+      });
+    } catch (err) {
+      resolve({
+        error: err?.message || "Script injection failed",
+        results: null,
+      });
+    }
+  });
+}
+
+function registerContextMenu() {
+  chrome.contextMenus.removeAll(() => {
+    void chrome.runtime.lastError;
+    chrome.contextMenus.create(
+      {
+        id: "rcm-summarize",
+        title: "Summarize with AI",
+        contexts: ["selection", "page", "editable"],
+      },
+      () => {
+        void chrome.runtime.lastError;
+      },
+    );
+  });
+}
+
+chrome.runtime.onInstalled.addListener(() => {
+  registerContextMenu();
 });
 
+if (chrome.runtime.onStartup) {
+  chrome.runtime.onStartup.addListener(() => {
+    registerContextMenu();
+  });
+}
+
+function getSelectedPageText() {
+  const sel = window.getSelection ? window.getSelection().toString() : "";
+  return sel && sel.trim() ? sel.trim() : null;
+}
+
 function findPageContent() {
-  const selectors = ["main", "article", "#main", "[class*=main]", "body"];
-  for (const selector of selectors) {
-    const element = document.querySelector(selector);
-    if (element) {
-      const style = window.getComputedStyle(element);
-      const isVisible =
-        style.display !== "none" &&
-        style.visibility !== "hidden" &&
-        element.offsetHeight > 0;
-      if (
-        isVisible &&
-        element.innerText &&
-        element.innerText.trim().length > 100
-      ) {
-        return element.innerText;
+  const isVisible = (el) => {
+    if (!el) return false;
+    const style = window.getComputedStyle(el);
+    return (
+      style.display !== "none" &&
+      style.visibility !== "hidden" &&
+      el.offsetHeight > 0
+    );
+  };
+
+  const semanticSelectors = [
+    "main",
+    "article",
+    '[role="main"]',
+    "#main",
+    "#content",
+  ];
+
+  let bestText = null;
+  let bestLen = 0;
+
+  for (const selector of semanticSelectors) {
+    const elements = document.querySelectorAll(selector);
+    for (const el of elements) {
+      if (!isVisible(el)) continue;
+      const text = (el.innerText || "").trim();
+      if (text.length > 100 && text.length > bestLen) {
+        bestText = text;
+        bestLen = text.length;
       }
     }
+    if (bestText) return bestText;
   }
-  return null;
-}
 
-function getYouTubeVideoId(rawUrl) {
-  if (!rawUrl) return null;
-  try {
-    const url = new URL(rawUrl);
-    const host = url.hostname.toLowerCase();
-    const isYouTubeHost =
-      host === "youtube.com" ||
-      host.endsWith(".youtube.com") ||
-      host === "youtube-nocookie.com" ||
-      host.endsWith(".youtube-nocookie.com");
-    if (!isYouTubeHost) return null;
-    if (url.pathname === "/watch") {
-      const v = url.searchParams.get("v");
-      return v && v.trim() ? v.trim() : null;
+  if (document.body && isVisible(document.body)) {
+    const bodyText = (document.body.innerText || "").trim();
+    if (bodyText.length > 40) {
+      return bodyText;
     }
-    const match = url.pathname.match(/^\/(shorts|live|embed)\/([^/?#]+)/);
-    return match ? match[2] : null;
-  } catch {
-    return null;
   }
-}
 
-function isYouTubeVideoUrl(rawUrl) {
-  return Boolean(getYouTubeVideoId(rawUrl));
-}
-
-function getCanonicalYouTubeUrl(rawUrl) {
-  const videoId = getYouTubeVideoId(rawUrl);
-  if (!videoId) return null;
-  return `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
+  return null;
 }
 
 async function extractYouTubeSubtitles() {
   function getVideoId() {
     const url = new URL(window.location.href);
     const v = url.searchParams.get("v");
-    if (v) return v;
+    if (v && v.trim()) return v.trim();
     const match = url.pathname.match(/^\/(shorts|live|embed)\/([^/?#]+)/);
-    return match ? match[2] : null;
+    return match && match[2].trim() ? match[2].trim() : null;
   }
 
   function decodeEntities(str) {
@@ -82,10 +191,20 @@ async function extractYouTubeSubtitles() {
       "&apos;": "'",
       "&#39;": "'",
       "&nbsp;": " ",
+      "&mdash;": "—",
+      "&ndash;": "–",
+      "&hellip;": "…",
+      "&lsquo;": "‘",
+      "&rsquo;": "’",
+      "&ldquo;": "“",
+      "&rdquo;": "”",
     };
     const decodeOnce = (s) =>
       s
-        .replace(/&(?:amp|lt|gt|quot|apos|#39|nbsp);/g, (m) => map[m])
+        .replace(
+          /&(?:amp|lt|gt|quot|apos|#39|nbsp|mdash|ndash|hellip|lsquo|rsquo|ldquo|rdquo);/g,
+          (m) => map[m],
+        )
         .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => {
           try {
             return String.fromCodePoint(parseInt(hex, 16));
@@ -188,23 +307,36 @@ async function extractYouTubeSubtitles() {
   }
 
   function findActivePlayer(videoId) {
+    const seen = new Set();
     const candidates = [
       document.getElementById("movie_player"),
       document.getElementById("shorts-player"),
       ...document.querySelectorAll(".html5-video-player"),
-    ].filter(Boolean);
+    ].filter((el) => {
+      if (!el || seen.has(el)) return false;
+      seen.add(el);
+      return true;
+    });
 
+    let unknownPlayer = null;
     for (const player of candidates) {
       try {
         const pr = player.getPlayerResponse?.();
-        if (pr?.videoDetails?.videoId === videoId) {
+        const playerVid = pr?.videoDetails?.videoId;
+        if (playerVid === videoId) {
           return { player, playerResponse: pr };
         }
+        if (!playerVid && !unknownPlayer) {
+          unknownPlayer = player;
+        }
       } catch {
-        // ignore
+        if (!unknownPlayer) unknownPlayer = player;
       }
     }
-    return { player: candidates[0] || null, playerResponse: null };
+    return {
+      player: candidates.length === 1 ? unknownPlayer : null,
+      playerResponse: null,
+    };
   }
 
   async function fetchPlayerResponse(videoId) {
@@ -300,12 +432,14 @@ async function extractYouTubeSubtitles() {
       let done = false;
       let observer = null;
       let pollId = null;
+      let timeoutId = null;
 
       const finish = (url) => {
         if (done) return;
         done = true;
         if (observer) observer.disconnect();
         if (pollId) clearInterval(pollId);
+        if (timeoutId) clearTimeout(timeoutId);
         resolve(url);
       };
 
@@ -346,7 +480,7 @@ async function extractYouTubeSubtitles() {
       }
 
       pollId = setInterval(check, 100);
-      setTimeout(() => finish(null), 2500);
+      timeoutId = setTimeout(() => finish(null), 2500);
     });
 
     const ccButton = player.querySelector?.(".ytp-subtitles-button");
@@ -375,7 +509,12 @@ async function extractYouTubeSubtitles() {
       return null;
     } finally {
       try {
-        if (!hadCaptions) {
+        if (hadCaptions && originalTrack) {
+          player.setOption?.("captions", "track", {
+            languageCode: originalTrack.languageCode,
+            vssId: originalTrack.vssId,
+          });
+        } else if (!hadCaptions) {
           player.setOption?.("captions", "track", {});
           if (
             ccButton &&
@@ -595,24 +734,8 @@ async function extractYouTubeSubtitles() {
   return null;
 }
 
-function openSummarizePopup(payloadOrText, notFoundReason) {
-  var url = "src/popup/not_found.html";
-
-  if (typeof payloadOrText === "string" && payloadOrText.trim()) {
-    url = "src/popup/popup.html";
-    pendingSummaryPayload = { kind: "text", text: payloadOrText };
-  } else if (
-    payloadOrText &&
-    typeof payloadOrText === "object" &&
-    payloadOrText.kind === "youtube_url" &&
-    payloadOrText.url
-  ) {
-    url = "src/popup/popup.html";
-    pendingSummaryPayload = payloadOrText;
-  } else if (notFoundReason) {
-    url = `src/popup/not_found.html?reason=${encodeURIComponent(notFoundReason)}`;
-  }
-
+function openPopupWindow(requestId) {
+  const url = `src/popup/popup.html?id=${encodeURIComponent(requestId)}`;
   chrome.windows.create({
     url: chrome.runtime.getURL(url),
     type: "popup",
@@ -621,96 +744,168 @@ function openSummarizePopup(payloadOrText, notFoundReason) {
   });
 }
 
+async function extractFromTab(tab, { frameId, checkSelection }) {
+  if (!tab?.id) {
+    return { status: "empty", reason: "no-content" };
+  }
+
+  if (checkSelection) {
+    const selRes = await executeScriptSafe({
+      target: { tabId: tab.id },
+      func: getSelectedPageText,
+    });
+    const selected = selRes.results
+      ?.map((frame) => frame.result)
+      .find((result) => typeof result === "string" && result.trim());
+    if (selected) {
+      return {
+        status: "ready",
+        payload: { kind: "text", text: selected },
+      };
+    }
+  }
+
+  const pageUrl = tab.url;
+  const stored = await storageGet(chrome.storage.local, ["settings"]);
+  const summarizeYouTubeSubtitles =
+    stored.settings?.YOUTUBE_SUBTITLES !== false;
+
+  if (summarizeYouTubeSubtitles && isYouTubeVideoUrl(pageUrl)) {
+    const ytRes = await executeScriptSafe({
+      target: { tabId: tab.id },
+      world: "MAIN",
+      func: extractYouTubeSubtitles,
+    });
+    const foundSubtitles = ytRes.results
+      ?.map((frame) => frame.result)
+      .find((result) => typeof result === "string" && result.trim());
+
+    if (foundSubtitles) {
+      return {
+        status: "ready",
+        payload: { kind: "text", text: foundSubtitles },
+      };
+    }
+
+    const canonicalUrl = getCanonicalYouTubeUrl(pageUrl);
+    const title = (tab.title || "").replace(/\s*-\s*YouTube$/, "").trim();
+    return {
+      status: "ready",
+      payload: {
+        kind: "youtube_url",
+        url: canonicalUrl,
+        title,
+      },
+    };
+  }
+
+  if (typeof frameId === "number" && frameId > 0) {
+    const frameRes = await executeScriptSafe({
+      target: { tabId: tab.id, frameIds: [frameId] },
+      func: findPageContent,
+    });
+    const frameText = frameRes.results
+      ?.map((frame) => frame.result)
+      .find((result) => typeof result === "string" && result.trim());
+    if (frameText) {
+      return {
+        status: "ready",
+        payload: { kind: "text", text: frameText },
+      };
+    }
+  }
+
+  const pageRes = await executeScriptSafe({
+    target: { tabId: tab.id },
+    func: findPageContent,
+  });
+  const foundText = pageRes.results
+    ?.map((frame) => frame.result)
+    .find((result) => typeof result === "string" && result.trim());
+
+  if (foundText) {
+    return {
+      status: "ready",
+      payload: { kind: "text", text: foundText },
+    };
+  }
+
+  return { status: "empty", reason: "no-content" };
+}
+
+async function triggerSummarize({
+  selectionText = null,
+  tab = null,
+  pageUrl = null,
+  frameId = null,
+  checkSelection = false,
+}) {
+  void cleanupStaleRequests();
+
+  const requestId = createRequestId();
+  const trimmedSelection =
+    typeof selectionText === "string" ? selectionText.trim() : "";
+
+  if (trimmedSelection) {
+    await writeRequestState(requestId, {
+      status: "ready",
+      payload: { kind: "text", text: trimmedSelection },
+    });
+    openPopupWindow(requestId);
+    return;
+  }
+
+  const effectiveTab = tab ? { ...tab, url: pageUrl || tab.url } : null;
+  const isYt = isYouTubeVideoUrl(effectiveTab?.url);
+  const stage = isYt
+    ? "Extracting YouTube subtitles…"
+    : "Extracting page content…";
+
+  await writeRequestState(requestId, {
+    status: "pending",
+    stage,
+  });
+  openPopupWindow(requestId);
+
+  const result = await extractFromTab(effectiveTab, {
+    frameId,
+    checkSelection,
+  });
+  await writeRequestState(requestId, result);
+}
+
 chrome.contextMenus.onClicked.addListener((info, tab) => {
-  if (info.menuItemId === "rcm-summarize") {
-    if (info.selectionText) {
-      openSummarizePopup(info.selectionText);
-      return;
-    }
-
-    if (!tab?.id) {
-      openSummarizePopup(null);
-      return;
-    }
-
-    const pageUrl = info.pageUrl || tab.url;
-    chrome.storage.local.get(["settings"], (data) => {
-      const summarizeYouTubeSubtitles =
-        data.settings?.YOUTUBE_SUBTITLES !== false;
-
-      if (summarizeYouTubeSubtitles && isYouTubeVideoUrl(pageUrl)) {
-        const openYouTubeUrlFallback = () => {
-          const canonicalUrl = getCanonicalYouTubeUrl(pageUrl);
-          if (canonicalUrl) {
-            const title = (tab.title || "")
-              .replace(/\s*-\s*YouTube$/, "")
-              .trim();
-            openSummarizePopup({
-              kind: "youtube_url",
-              url: canonicalUrl,
-              title,
-            });
-          } else {
-            openSummarizePopup(null, "no-subtitles");
-          }
-        };
-
-        try {
-          chrome.scripting.executeScript(
-            {
-              target: { tabId: tab.id },
-              world: "MAIN",
-              func: extractYouTubeSubtitles,
-            },
-            (injectionResults) => {
-              if (chrome.runtime.lastError) {
-                openYouTubeUrlFallback();
-                return;
-              }
-              const foundText = injectionResults
-                ?.map((frame) => frame.result)
-                .find((result) => result);
-              if (foundText && foundText.trim()) {
-                openSummarizePopup(foundText);
-              } else {
-                openYouTubeUrlFallback();
-              }
-            },
-          );
-        } catch {
-          openYouTubeUrlFallback();
-        }
-        return;
-      }
-
-      chrome.scripting.executeScript(
-        {
-          target: { tabId: tab.id },
-          func: findPageContent,
-        },
-        (injectionResults) => {
-          if (chrome.runtime.lastError) {
-            openSummarizePopup(null);
-            return;
-          }
-          const foundText = injectionResults
-            ?.map((frame) => frame.result)
-            .find((result) => result);
-          openSummarizePopup(foundText);
-        },
-      );
-    });
-  }
+  if (info.menuItemId !== "rcm-summarize") return;
+  void triggerSummarize({
+    selectionText: info.selectionText,
+    tab,
+    pageUrl: info.pageUrl || tab?.url,
+    frameId: info.frameId,
+    checkSelection: false,
+  });
 });
 
-chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-  if (request.type === "GET_TEXT_TO_SUMMARIZE") {
-    sendResponse({
-      selectedText:
-        pendingSummaryPayload?.kind === "text"
-          ? pendingSummaryPayload.text
-          : "",
-      payload: pendingSummaryPayload,
+const actionApi = chrome.action || chrome.browserAction;
+if (actionApi?.onClicked) {
+  actionApi.onClicked.addListener((tab) => {
+    void triggerSummarize({
+      tab,
+      pageUrl: tab?.url,
+      checkSelection: true,
     });
-  }
-});
+  });
+}
+
+if (chrome.commands?.onCommand) {
+  chrome.commands.onCommand.addListener((command) => {
+    if (command !== "summarize-page") return;
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      if (chrome.runtime.lastError || !tabs?.[0]) return;
+      void triggerSummarize({
+        tab: tabs[0],
+        pageUrl: tabs[0].url,
+        checkSelection: true,
+      });
+    });
+  });
+}

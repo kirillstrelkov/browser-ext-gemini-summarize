@@ -3,9 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="stylesheet" href="../lib/material-symbols.css" />
     <link rel="stylesheet" href="../lib/beer.min.css" />
+    <link rel="stylesheet" href="popup.css" />
     <script type="module" src="../lib/beer.min.js"></script>
+    <script src="../shared/utils.js"></script>
+    <script src="../shared/sanitize.js"></script>
     <script src="popup.js"></script>
     <title>Summarize with AI</title>
   </head>
@@ -13,31 +15,53 @@
   <body>
     <header>
       <div class="row padding">
-        <button class="circle transparent" id="toggle-settings">
+        <button
+          class="circle transparent"
+          id="toggle-settings"
+          type="button"
+          title="Settings"
+          aria-label="Toggle settings"
+        >
           <i>menu</i>
         </button>
         <h6 class="max small">Summarize with AI</h6>
       </div>
     </header>
 
-    <div id="settings-panel" class="padding">
+    <div id="settings-panel" class="padding is-hidden">
       <article class="secondary-container">
         <h6>Expert settings</h6>
         <div class="grid padding">
           <div class="field label border s12">
-            <input type="text" id="api-url" />
+            <input type="url" id="api-url" />
             <label for="api-url">API URL</label>
           </div>
-          <div class="field label border s12">
-            <input type="text" id="api-key" />
-            <label for="api-key">API Key</label>
+          <div class="s12 api-key-row">
+            <div class="field label border">
+              <input
+                type="password"
+                id="api-key"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <label for="api-key">API Key</label>
+            </div>
+            <button
+              id="toggle-api-key-visibility"
+              type="button"
+              class="circle transparent"
+              title="Show or hide API key"
+              aria-label="Toggle API key visibility"
+            >
+              <i id="api-key-eye-icon">visibility</i>
+            </button>
           </div>
           <div class="field label border textarea s12">
-            <textarea id="system-instruction" rows="10"></textarea>
+            <textarea id="system-instruction" rows="8"></textarea>
             <label for="system-instruction">System instruction</label>
           </div>
           <div class="field label border textarea s12">
-            <textarea id="prompt-template" rows="5"></textarea>
+            <textarea id="prompt-template" rows="4"></textarea>
             <label for="prompt-template">Prompt template</label>
           </div>
           <div class="s12 row">
@@ -49,16 +73,39 @@
               <span></span>
             </label>
           </div>
-          <div class="s12 right-align">
-            <button id="update-settings" type="button">Update settings</button>
+          <p id="settings-error" class="s12 settings-error is-hidden"></p>
+          <div class="s12 settings-actions">
+            <button id="reset-settings" type="button" class="border">
+              <i>restart_alt</i>
+              <span>Reset defaults</span>
+            </button>
+            <button id="save-settings" type="button" class="border">
+              <i>save</i>
+              <span>Save</span>
+            </button>
+            <button id="update-settings" type="button">
+              <i>refresh</i>
+              <span>Save &amp; Re-summarize</span>
+            </button>
           </div>
         </div>
       </article>
     </div>
 
-    <div id="chat-messages" class="grid scroll padding"></div>
+    <div id="chat-messages" class="padding"></div>
 
-    <div id="input-row" class="row padding">
+    <div id="status-bar" class="padding is-hidden">
+      <div class="status-row">
+        <p id="status-text" class="status-text">Thinking…</p>
+        <button id="cancel-button" type="button" class="small border is-hidden">
+          <i>stop</i>
+          <span>Stop</span>
+        </button>
+      </div>
+      <progress></progress>
+    </div>
+
+    <div id="input-row" class="row padding is-hidden">
       <div class="field border round max no-margin">
         <textarea
           id="user-input"
@@ -66,7 +113,12 @@
           rows="2"
         ></textarea>
       </div>
-      <button id="send-button" type="button" class="circle">
+      <button
+        id="send-button"
+        type="button"
+        class="circle"
+        aria-label="Send message"
+      >
         <i>send</i>
       </button>
     </div>
@@ -77,18 +129,5 @@
         Ask follow-up
       </button>
     </div>
-
-    <dialog id="loading-dialog" popover="manual">
-      <p>Thinking…</p>
-      <progress></progress>
-    </dialog>
-
-    <dialog id="error-dialog" popover>
-      <h6 class="small">Error</h6>
-      <p id="error-message"></p>
-      <div class="right-align">
-        <button id="error-close">OK</button>
-      </div>
-    </dialog>
   </body>
 </html>

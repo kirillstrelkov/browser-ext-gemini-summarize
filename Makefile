@@ -1,19 +1,26 @@
-.PHONY: all clean build fmt tag
+.PHONY: all clean clean-all install_dep fmt lint test build tag fix_styles
 
-all: clean install_dep fmt build 
+all: clean install_dep fmt lint test build
 
 fmt:
 	npm run fmt
 
+lint:
+	npm run lint
+
+test:
+	npm test
+
 clean:
-	rm -rf node_modules
-	rm -rf dist
+	npm run clean
+
+clean-all:
+	npm run clean:all
 
 install_dep:
 	npm install
 
 build:
-	rm -rf dist
 	npm run release
 
 tag:

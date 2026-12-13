@@ -17,6 +17,30 @@ export default defineConfig([
     },
   },
   {
+    files: ["src/background.js"],
+    languageOptions: {
+      globals: {
+        importScripts: "readonly",
+      },
+    },
+  },
+  {
+    files: ["src/shared/**/*.js"],
+    languageOptions: {
+      globals: {
+        module: "readonly",
+      },
+    },
+  },
+  {
+    files: ["scripts/**/*.mjs", "test/**/*.mjs"],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+      },
+    },
+  },
+  {
     files: ["**/*.json"],
     plugins: { json },
     language: "json/json",
