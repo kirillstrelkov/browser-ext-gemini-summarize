@@ -4,11 +4,11 @@ A browser extension that uses the Gemini API to summarize selected text from web
 
 ## Features
 
-- Summarize any selected text via a right-click context menu.
+- Summarize any selected text, page content, or YouTube videos (via subtitles or video URL fallback) via a right-click context menu.
 - Chat interface — ask follow-up questions about the summarized content.
 - Responses rendered as HTML directly from the model.
 - Styled with [Beer CSS](https://www.beercss.com) (Material Design 3, bundled locally).
-- Customizable expert settings: API URL, API Key, Prompt Template.
+- Customizable expert settings: API URL, API Key, Prompt Template, and YouTube subtitle summarization toggle.
 - All assets bundled locally — no external requests at runtime.
 
 ## Technology Stack
@@ -35,7 +35,8 @@ browser-ext-gemini-summarize/
 │       ├── popup.html
 │       ├── popup.js
 │       ├── popup.css
-│       └── not_found.html
+│       ├── not_found.html
+│       └── not_found.js
 ├── fix_styles.sh              # Script to download/patch src/lib assets
 ├── manifest_gc.json           # Chrome (MV3)
 ├── manifest_ff.json           # Firefox (MV2)
@@ -70,12 +71,12 @@ Then load the extension as described above.
 
 ### Scripts
 
-| Command | Description |
-| --- | --- |
-| `npm run lint` | ESLint check |
-| `npm run fmt` | Prettier format |
-| `npm run release` | Build `.zip` files in `dist/` |
-| `npm run clean` | Remove `dist/`, `node_modules/`, `manifest.json` |
+| Command           | Description                                      |
+| ----------------- | ------------------------------------------------ |
+| `npm run lint`    | ESLint check                                     |
+| `npm run fmt`     | Prettier format                                  |
+| `npm run release` | Build `.zip` files in `dist/`                    |
+| `npm run clean`   | Remove `dist/`, `node_modules/`, `manifest.json` |
 
 ## License
 

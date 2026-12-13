@@ -3,9 +3,18 @@ document.addEventListener("DOMContentLoaded", function () {
   document.getElementById("input-row").style.display = "none";
 
   chrome.runtime.sendMessage({ type: "GET_TEXT_TO_SUMMARIZE" }, (response) => {
-    if (response?.selectedText) {
-      initialText = response.selectedText;
-      summarize(initialText);
+    const payload =
+      response?.payload ??
+      (response?.selectedText
+        ? { kind: "text", text: response.selectedText }
+        : null);
+
+    if (
+      (payload?.kind === "text" && payload.text) ||
+      (payload?.kind === "youtube_url" && payload.url)
+    ) {
+      initialPayload = payload;
+      summarize(initialPayload);
     } else {
       showErrorDialog("Could not retrieve text to summarize.");
     }
@@ -19,7 +28,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
   document.getElementById("toggle-settings")?.addEventListener("click", () => {
     const panel = document.getElementById("settings-panel");
-    panel.style.display = panel.style.display === "none" ? "block" : "none";
+    const willShow = panel.style.display === "none";
+    panel.style.display = willShow ? "block" : "none";
+    if (willShow && !activeSettings) {
+      loadSettings((s) => {
+        activeSettings = s;
+        populateSettingsForm(s);
+      });
+    }
   });
 
   document.getElementById("toggle-input")?.addEventListener("click", () => {
@@ -47,11 +63,11 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 });
 
-let initialText = "";
+let initialPayload = null;
 let history = [];
 let activeSettings = null;
 
-function summarize(text) {
+function summarize(payload) {
   history = [];
   document.getElementById("chat-messages").innerHTML = "";
 
@@ -60,11 +76,35 @@ function summarize(text) {
     activeSettings = s;
     populateSettingsForm(s);
 
-    const prompt = s.PROMPT_TEMPLATE.replace("$TEXT", text);
-    history.push({ role: "user", parts: [{ text: prompt }] });
+    let userDisplayText = "";
+    if (payload.kind === "youtube_url") {
+      const videoRef = payload.title
+        ? `The attached YouTube video "${payload.title}" (${payload.url}).`
+        : `The attached YouTube video (${payload.url}).`;
+      const prompt = s.PROMPT_TEMPLATE.replace("$TEXT", videoRef);
+      history.push({
+        role: "user",
+        parts: [
+          {
+            file_data: {
+              mime_type: "video/*",
+              file_uri: payload.url,
+            },
+          },
+          { text: prompt },
+        ],
+      });
+      userDisplayText = payload.title
+        ? `YouTube video (no subtitles found — summarizing via URL): ${payload.title}\n${payload.url}`
+        : `YouTube video (no subtitles found — summarizing via URL): ${payload.url}`;
+    } else {
+      const prompt = s.PROMPT_TEMPLATE.replace("$TEXT", payload.text);
+      history.push({ role: "user", parts: [{ text: prompt }] });
+      userDisplayText = payload.text;
+    }
 
     const userCard = appendMessageCard();
-    fillMessageCard(userCard, "User", text, false, true);
+    fillMessageCard(userCard, "User", userDisplayText, false, true);
 
     callApi(
       s,
@@ -200,7 +240,7 @@ function loadSettings(callback) {
   const defaults = {
     API_KEY: null,
     API_URL:
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$GEMINI_API_KEY",
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=$GEMINI_API_KEY",
     PROMPT_TEMPLATE: `
 Summarize the following text in as short and concise a manner as possible, retaining all key information.
 
@@ -222,6 +262,7 @@ Inline semantic: <abbr>, <time>, <address>, <del>, <ins>, <sup>, <sub>
 
 Only use tags that genuinely fit the content — do not force structure where plain <p> is sufficient.
       `,
+    YOUTUBE_SUBTITLES: true,
   };
 
   chrome.storage.local.get(["settings"], (data) => {
@@ -235,6 +276,8 @@ function populateSettingsForm(s) {
   setInputById("api-url", s.API_URL);
   setInputById("api-key", s.API_KEY);
   setInputById("prompt-template", s.PROMPT_TEMPLATE);
+  const ytToggle = document.getElementById("youtube-subtitles");
+  if (ytToggle) ytToggle.checked = s.YOUTUBE_SUBTITLES !== false;
 }
 
 function setInputById(id, value) {
@@ -270,6 +313,8 @@ function updateSettingsAndReload(e) {
     API_URL: document.getElementById("api-url").value,
     API_KEY: document.getElementById("api-key").value,
     PROMPT_TEMPLATE: document.getElementById("prompt-template").value,
+    YOUTUBE_SUBTITLES:
+      document.getElementById("youtube-subtitles")?.checked ?? true,
   };
 
   if (!checkSettings(newSettings)) return;
@@ -277,7 +322,7 @@ function updateSettingsAndReload(e) {
   chrome.storage.local.set({ settings: newSettings }, () => {
     activeSettings = newSettings;
     closeAdvancedOptions();
-    if (initialText) summarize(initialText);
+    if (initialPayload) summarize(initialPayload);
   });
 }
 

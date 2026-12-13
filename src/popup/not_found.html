@@ -5,13 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="stylesheet" href="../lib/beer.min.css" />
     <script type="module" src="../lib/beer.min.js"></script>
-    <script src="popup.js"></script>
+    <script src="not_found.js"></script>
     <title>Summarize with AI</title>
   </head>
 
   <body>
     <main class="error-container padding">
-      <p>Could not find any text to summarize. Please select text manually.</p>
+      <p id="not-found-message">
+        Could not find any text to summarize. Please select text manually.
+      </p>
     </main>
   </body>
 </html>
