@@ -1,21 +1,20 @@
 # Browser Extension: Summarize with AI
 
-A browser extension that uses the Gemini API to summarize selected text, web pages, and YouTube videos in a streaming chat-style popup.
+A lightweight, zero-dependency browser extension that uses the Gemini API to summarize selected text, web pages, and YouTube videos in a streaming chat-style popup.
 
 ## Features
 
-- Summarize selected text, main page content, or YouTube videos (via subtitles or video URL fallback) from the right-click context menu, toolbar icon, or `Alt+S` keyboard shortcut.
+- Summarize selected text, main page content, or YouTube videos (via subtitles or video URL fallback) from the right-click context menu, toolbar icon, or `Alt+Shift+S` keyboard shortcut.
 - Streaming responses via Gemini SSE (`streamGenerateContent?alt=sse`) with live Stop/Cancel and Retry controls.
 - Chat interface — ask follow-up questions about the summarized content and copy model responses with one click.
-- Safe HTML rendering — model responses are strictly sanitized via a tag/attribute allowlist before rendering into the DOM, backed by a strict Content Security Policy.
+- Safe HTML rendering — model responses are strictly sanitized via a tag/attribute allowlist before rendering into the DOM, backed by a strict Content Security Policy (`font-src 'none'; img-src 'self'`).
 - API key passed via the `x-goog-api-key` header (not the URL query string) with a masked password input in settings.
-- Styled with [Beer CSS](https://www.beercss.com) (Material Design 3, bundled locally — no external CDN/asset requests at runtime).
+- Custom minimal CSS with automatic Light/Dark mode (`prefers-color-scheme`), system UI font stack, and inline SVG icons — zero third-party UI libraries, zero bundled fonts, and ~50 KB total package size.
 - Customizable expert settings: API URL, API Key, System Instruction, Prompt Template, YouTube subtitle toggle, Save vs. Save & Re-summarize, and Reset defaults.
 
 ## Technology Stack
 
-- **JavaScript / HTML / CSS**: Core extension UI and logic (no build transpilation or bundling).
-- **[Beer CSS](https://www.beercss.com)**: Material Design 3 framework bundled in `src/lib/`.
+- **Vanilla JavaScript / HTML / CSS**: Zero runtime dependencies, no build transpilation or bundling, system UI typography, and inline SVG icons.
 
 ### Development Tools
 
@@ -34,7 +33,6 @@ browser-ext-gemini-summarize/
 │   └── sync-manifests.mjs     # Syncs package.json version into manifests
 ├── src/
 │   ├── background.js          # Context menu, toolbar/shortcut triggers, extraction
-│   ├── lib/                   # Bundled third-party assets (Beer CSS, Material Symbols Outlined)
 │   ├── shared/
 │   │   ├── utils.js           # URL/caption/SSE/settings helpers
 │   │   └── sanitize.js        # Strict DOM HTML allowlist sanitizer
@@ -45,7 +43,6 @@ browser-ext-gemini-summarize/
 ├── test/
 │   ├── utils.test.mjs
 │   └── sanitize.test.mjs
-├── fix_styles.sh              # Script to download/patch src/lib assets
 ├── manifest_gc.json           # Chrome (MV3)
 ├── manifest_ff.json           # Firefox (MV2, Gecko >= 128)
 └── package.json

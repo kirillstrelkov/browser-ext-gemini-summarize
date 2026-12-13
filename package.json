@@ -1,6 +1,6 @@
 {
   "name": "browser-ext-gemini-summarize",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "This project is a Browser extension that uses Gemini API to summarize text and YouTube videos.",
   "scripts": {
     "clean": "rm -rf dist && rm -f ./manifest.json",

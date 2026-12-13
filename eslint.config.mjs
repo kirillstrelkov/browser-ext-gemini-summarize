@@ -64,5 +64,5 @@ export default defineConfig([
     language: "markdown/commonmark",
     extends: ["markdown/recommended"],
   },
-  globalIgnores(["src/lib/beer.min.js", "package-lock.json", "dist/"]),
+  globalIgnores(["package-lock.json", "dist/"]),
 ]);

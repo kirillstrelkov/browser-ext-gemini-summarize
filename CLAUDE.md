@@ -33,13 +33,13 @@ Validation is done via `npm run lint` (ESLint), `npm test` (Node built-in test r
 
 ## Architecture
 
-This is a browser extension that summarizes selected text, page content, or YouTube videos via the Google Gemini API and displays sanitized, streamed HTML responses in a chat-style popup.
+This is a zero-dependency browser extension that summarizes selected text, page content, or YouTube videos via the Google Gemini API and displays sanitized, streamed HTML responses in a chat-style popup.
 
 **No build transpilation or bundling** — source files are shipped directly. Shared modules in `src/shared/` use a UMD-style wrapper so they work in Chrome MV3 service workers (`importScripts`), Firefox MV2 background scripts, popup `<script>` tags, and Node.js tests.
 
 ### Data flow
 
-1. User triggers via context menu ("Summarize with AI"), toolbar icon click, or `Alt+S` shortcut → handled in `src/background.js`
+1. User triggers via context menu ("Summarize with AI"), toolbar icon click, or `Alt+Shift+S` shortcut → handled in `src/background.js`
 2. `background.js` creates a unique request ID, writes `{ status: "pending" }` (or `"ready"` for instant selections) into `chrome.storage.session` (falling back to `chrome.storage.local` in Firefox MV2), and opens `src/popup/popup.html?id=<uuid>` immediately
 3. `background.js` extracts selected text, YouTube subtitles (or canonical video URL fallback), or main page content and updates the session storage entry to `{ status: "ready", payload }` or `{ status: "empty", reason }`
 4. `popup.js` reads/watches the session entry via `storage.get` / `storage.onChanged`, deletes it once consumed, and loads settings from `chrome.storage.local`
@@ -50,12 +50,10 @@ This is a browser extension that summarizes selected text, page content, or YouT
 - [src/background.js](src/background.js) — context menu/action/command registration, content & YouTube subtitle extraction, session-backed popup launcher
 - [src/shared/utils.js](src/shared/utils.js) — default settings, YouTube URL & caption parsers, Gemini request/SSE/error helpers
 - [src/shared/sanitize.js](src/shared/sanitize.js) — strict DOM allowlist HTML sanitizer
-- [src/popup/popup.js](src/popup/popup.js) — streaming API calls, abort/retry/copy controls, settings persistence, sanitized rendering
-- [src/popup/popup.html](src/popup/popup.html) — chat UI with toggleable "Expert settings" panel and non-blocking status bar
-- [src/popup/popup.css](src/popup/popup.css) — full-height flex layout, scrollable chat container, model HTML typography/overflow rules
-- [src/lib/](src/lib/) — bundled third-party assets (Beer CSS, Material Symbols Outlined); do not lint/edit
+- [src/popup/popup.js](src/popup/popup.js) — streaming API calls, abort/retry/copy controls, settings persistence, sanitized rendering, SVG icon helpers
+- [src/popup/popup.html](src/popup/popup.html) — chat UI with toggleable "Expert settings" panel, inline SVG icons, and non-blocking status bar
+- [src/popup/popup.css](src/popup/popup.css) — custom minimal CSS with automatic Light/Dark mode (`prefers-color-scheme`), system UI font stack, and styling for every tag in `ALLOWED_TAGS`
 - [scripts/sync-manifests.mjs](scripts/sync-manifests.mjs) — syncs `package.json` version into both manifests
-- [fix_styles.sh](fix_styles.sh) — downloads and patches CDN assets into `src/lib/`
 
 ### Dual-manifest browser support
 

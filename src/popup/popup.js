@@ -11,6 +11,62 @@ const {
 const { sanitizeHtmlToFragment } = globalThis.SummarizeSanitize;
 
 const SUMMARY_REQ_PREFIX = "summary_req_";
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+const SVG_SHAPES = {
+  copy: [
+    ["rect", { x: "9", y: "9", width: "13", height: "13", rx: "2" }],
+    ["path", { d: "M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" }],
+  ],
+  check: [["path", { d: "M20 6 9 17l-5-5" }]],
+  eye: [
+    ["path", { d: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" }],
+    ["circle", { cx: "12", cy: "12", r: "3" }],
+  ],
+  eyeOff: [
+    ["path", { d: "M9.88 9.88a3 3 0 1 0 4.24 4.24" }],
+    [
+      "path",
+      {
+        d: "M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68",
+      },
+    ],
+    [
+      "path",
+      {
+        d: "M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61",
+      },
+    ],
+    ["line", { x1: "2", y1: "2", x2: "22", y2: "22" }],
+  ],
+};
+
+function createSvgIcon(name) {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("class", "icon");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "2");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  replaceSvgShapes(svg, name);
+  return svg;
+}
+
+function replaceSvgShapes(svgEl, name) {
+  if (!svgEl) return;
+  while (svgEl.firstChild) svgEl.removeChild(svgEl.firstChild);
+  const shapes = SVG_SHAPES[name] || [];
+  for (const [tag, attrs] of shapes) {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      node.setAttribute(k, v);
+    }
+    svgEl.appendChild(node);
+  }
+}
 
 let initialPayload = null;
 let history = [];
@@ -64,12 +120,6 @@ function bindUiEvents() {
     }
   });
 
-  document.getElementById("toggle-input")?.addEventListener("click", () => {
-    document.getElementById("input-row")?.classList.remove("is-hidden");
-    document.getElementById("toggle-input-nav")?.classList.add("is-hidden");
-    document.getElementById("user-input")?.focus();
-  });
-
   const userInput = document.getElementById("user-input");
   if (userInput) {
     userInput.addEventListener("keydown", (e) => {
@@ -98,7 +148,7 @@ function initFromRequest() {
         openSettingsWithError(errors[0], !s.API_KEY?.trim());
       } else {
         appendInfoCard(
-          "Right-click selected text or a page, click the extension icon, or press Alt+S to summarize.",
+          "Right-click selected text or a page, click the extension icon, or press Alt+Shift+S to summarize.",
         );
       }
     });
@@ -162,7 +212,6 @@ function initFromRequest() {
 }
 
 function showEmptyState(reason) {
-  document.getElementById("toggle-input-nav")?.classList.add("is-hidden");
   document.getElementById("input-row")?.classList.add("is-hidden");
   const message =
     reason === "no-subtitles"
@@ -173,14 +222,18 @@ function showEmptyState(reason) {
   container.textContent = "";
 
   const card = document.createElement("article");
-  card.className = "message-card surface-container";
+  card.className = "message-card card-info";
 
-  const heading = document.createElement("h6");
-  heading.className = "small";
-  heading.textContent = "Nothing to summarize";
-  card.appendChild(heading);
+  const header = document.createElement("div");
+  header.className = "card-header";
+  const role = document.createElement("h2");
+  role.className = "card-role";
+  role.textContent = "Nothing to summarize";
+  header.appendChild(role);
+  card.appendChild(header);
 
   const p = document.createElement("p");
+  p.className = "error-message";
   p.textContent = message;
   card.appendChild(p);
 
@@ -188,7 +241,7 @@ function showEmptyState(reason) {
   actions.className = "error-actions";
   const settingsBtn = document.createElement("button");
   settingsBtn.type = "button";
-  settingsBtn.className = "border";
+  settingsBtn.className = "btn btn-outline";
   settingsBtn.textContent = "Open settings";
   settingsBtn.addEventListener("click", () => {
     setSettingsPanelOpen(true);
@@ -206,12 +259,12 @@ function showEmptyState(reason) {
 }
 
 function appendInfoCard(message) {
-  document.getElementById("toggle-input-nav")?.classList.add("is-hidden");
   document.getElementById("input-row")?.classList.add("is-hidden");
   const container = document.getElementById("chat-messages");
   const card = document.createElement("article");
-  card.className = "message-card surface-container";
+  card.className = "message-card card-info";
   const p = document.createElement("p");
+  p.className = "error-message";
   p.textContent = message;
   card.appendChild(p);
   container.appendChild(card);
@@ -223,10 +276,6 @@ function summarize(payload) {
   lastTurnFailed = false;
   document.getElementById("chat-messages").textContent = "";
   pendingInitialSummarize = false;
-  const inputRow = document.getElementById("input-row");
-  if (inputRow?.classList.contains("is-hidden")) {
-    document.getElementById("toggle-input-nav")?.classList.remove("is-hidden");
-  }
 
   loadSettings((s) => {
     activeSettings = s;
@@ -235,9 +284,12 @@ function summarize(payload) {
     const errors = validateSettings(s);
     if (errors.length > 0) {
       pendingInitialSummarize = true;
+      document.getElementById("input-row")?.classList.add("is-hidden");
       openSettingsWithError(errors[0], !s.API_KEY?.trim());
       return;
     }
+
+    document.getElementById("input-row")?.classList.remove("is-hidden");
 
     let userDisplayText = "";
     if (payload.kind === "youtube_url") {
@@ -303,7 +355,7 @@ function handleSend() {
 }
 
 function removeErrorCards() {
-  document.querySelectorAll(".error-card").forEach((el) => el.remove());
+  document.querySelectorAll(".card-error").forEach((el) => el.remove());
 }
 
 async function runModelTurn({ isYouTubeUrl = false } = {}) {
@@ -504,15 +556,15 @@ function appendMessageCard() {
 }
 
 function fillUserCard(card, text, useExpansion) {
-  card.className = "message-card primary-container";
+  card.className = "message-card card-user";
   card.textContent = "";
 
   const header = document.createElement("div");
   header.className = "card-header";
-  const h6 = document.createElement("h6");
-  h6.textContent = "User";
-  h6.className = "small";
-  header.appendChild(h6);
+  const role = document.createElement("h2");
+  role.textContent = "User";
+  role.className = "card-role";
+  header.appendChild(role);
   card.appendChild(header);
 
   if (useExpansion) {
@@ -522,29 +574,29 @@ function fillUserCard(card, text, useExpansion) {
     summary.textContent = preview;
     details.appendChild(summary);
     const content = document.createElement("div");
-    content.className = "padding user-content";
+    content.className = "user-content";
     content.textContent = text;
     details.appendChild(content);
     card.appendChild(details);
   } else {
     const content = document.createElement("div");
-    content.className = "padding user-content";
+    content.className = "user-content";
     content.textContent = text;
     card.appendChild(content);
   }
 }
 
 function createModelCard(card) {
-  card.className = "message-card surface-container-lowest";
+  card.className = "message-card card-model";
   card.textContent = "";
 
   const header = document.createElement("div");
   header.className = "card-header";
 
-  const h6 = document.createElement("h6");
-  h6.textContent = "Model";
-  h6.className = "small";
-  header.appendChild(h6);
+  const role = document.createElement("h2");
+  role.textContent = "Model";
+  role.className = "card-role";
+  header.appendChild(role);
 
   const actions = document.createElement("div");
   actions.className = "card-actions";
@@ -553,7 +605,7 @@ function createModelCard(card) {
   card.appendChild(header);
 
   const content = document.createElement("div");
-  content.className = "padding model-content";
+  content.className = "model-content";
   card.appendChild(content);
 
   return { header, actions, content };
@@ -571,12 +623,11 @@ function attachCopyButton(card, contentEl) {
 
   const btn = document.createElement("button");
   btn.type = "button";
-  btn.className = "transparent small copy-btn";
+  btn.className = "btn btn-ghost copy-btn";
   btn.title = "Copy response";
   btn.setAttribute("aria-label", "Copy response");
 
-  const icon = document.createElement("i");
-  icon.textContent = "content_copy";
+  const icon = createSvgIcon("copy");
   const label = document.createElement("span");
   label.textContent = "Copy";
 
@@ -592,10 +643,10 @@ function attachCopyButton(card, contentEl) {
     if (!plainText) return;
     try {
       await navigator.clipboard.writeText(plainText);
-      icon.textContent = "check";
+      replaceSvgShapes(icon, "check");
       label.textContent = "Copied";
       setTimeout(() => {
-        icon.textContent = "content_copy";
+        replaceSvgShapes(icon, "copy");
         label.textContent = "Copy";
       }, 1500);
     } catch {
@@ -610,14 +661,18 @@ function appendErrorCard(message, { isYouTubeUrl = false } = {}) {
   removeErrorCards();
   const container = document.getElementById("chat-messages");
   const card = document.createElement("article");
-  card.className = "message-card error-container error-card";
+  card.className = "message-card card-error";
 
-  const h6 = document.createElement("h6");
-  h6.className = "small";
-  h6.textContent = "Error";
-  card.appendChild(h6);
+  const header = document.createElement("div");
+  header.className = "card-header";
+  const role = document.createElement("h2");
+  role.className = "card-role";
+  role.textContent = "Error";
+  header.appendChild(role);
+  card.appendChild(header);
 
   const p = document.createElement("p");
+  p.className = "error-message";
   p.textContent = message;
   card.appendChild(p);
 
@@ -627,6 +682,7 @@ function appendErrorCard(message, { isYouTubeUrl = false } = {}) {
   if (history.length > 0) {
     const retryBtn = document.createElement("button");
     retryBtn.type = "button";
+    retryBtn.className = "btn btn-primary";
     retryBtn.textContent = "Retry";
     retryBtn.addEventListener("click", () => {
       void runModelTurn({ isYouTubeUrl });
@@ -636,7 +692,7 @@ function appendErrorCard(message, { isYouTubeUrl = false } = {}) {
 
   const settingsBtn = document.createElement("button");
   settingsBtn.type = "button";
-  settingsBtn.className = "border";
+  settingsBtn.className = "btn btn-outline";
   settingsBtn.textContent = "Open settings";
   settingsBtn.addEventListener("click", () => {
     setSettingsPanelOpen(true);
@@ -734,7 +790,7 @@ function toggleApiKeyVisibility() {
   if (!input) return;
   const showing = input.type === "text";
   input.type = showing ? "password" : "text";
-  if (icon) icon.textContent = showing ? "visibility" : "visibility_off";
+  replaceSvgShapes(icon, showing ? "eye" : "eyeOff");
 }
 
 function resetSettingsForm() {

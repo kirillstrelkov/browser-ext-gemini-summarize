@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Summarize with Gemini",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Browser extension that uses Gemini API to summarize text and YouTube videos.",
   "permissions": ["contextMenus", "activeTab", "storage", "scripting"],
   "background": {
@@ -18,7 +18,7 @@
   "commands": {
     "summarize-page": {
       "suggested_key": {
-        "default": "Alt+S"
+        "default": "Alt+Shift+S"
       },
       "description": "Summarize selected text, YouTube video, or current page"
     }
@@ -29,6 +29,6 @@
     "128": "icons/icon-128.png"
   },
   "content_security_policy": {
-    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src https: http://localhost:* http://127.0.0.1:*; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'none'; img-src 'self'; connect-src https: http://localhost:* http://127.0.0.1:*; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
   }
 }

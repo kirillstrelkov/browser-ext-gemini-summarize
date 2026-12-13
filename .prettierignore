@@ -1,2 +1,2 @@
-src/lib/beer.min.css
-src/lib/beer.min.js
+dist/
+package-lock.json

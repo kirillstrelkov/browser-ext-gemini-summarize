@@ -1,4 +1,4 @@
-.PHONY: all clean clean-all install_dep fmt lint test build tag fix_styles
+.PHONY: all clean clean-all install_dep fmt lint test build tag
 
 all: clean install_dep fmt lint test build
 
@@ -27,6 +27,3 @@ tag:
 	@export VERSION=$$(jq -r ".version" package.json); \
 	git tag v$$VERSION || true
 	git push --tags
-
-fix_styles:
-	./fix_styles.sh

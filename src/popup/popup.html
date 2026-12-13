@@ -3,9 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="stylesheet" href="../lib/beer.min.css" />
     <link rel="stylesheet" href="popup.css" />
-    <script type="module" src="../lib/beer.min.js"></script>
     <script src="../shared/utils.js"></script>
     <script src="../shared/sanitize.js"></script>
     <script src="popup.js"></script>
@@ -13,121 +11,202 @@
   </head>
 
   <body>
-    <header>
-      <div class="row padding">
-        <button
-          class="circle transparent"
-          id="toggle-settings"
-          type="button"
-          title="Settings"
-          aria-label="Toggle settings"
+    <header class="app-header">
+      <button
+        class="icon-btn"
+        id="toggle-settings"
+        type="button"
+        title="Settings"
+        aria-label="Toggle settings"
+      >
+        <svg
+          class="icon icon-lg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
         >
-          <i>menu</i>
-        </button>
-        <h6 class="max small">Summarize with AI</h6>
-      </div>
+          <path d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+      <h1 class="app-title">Summarize with AI</h1>
     </header>
 
-    <div id="settings-panel" class="padding is-hidden">
-      <article class="secondary-container">
-        <h6>Expert settings</h6>
-        <div class="grid padding">
-          <div class="field label border s12">
-            <input type="url" id="api-url" />
-            <label for="api-url">API URL</label>
-          </div>
-          <div class="s12 api-key-row">
-            <div class="field label border">
-              <input
-                type="password"
-                id="api-key"
-                autocomplete="off"
-                spellcheck="false"
-              />
-              <label for="api-key">API Key</label>
-            </div>
+    <section id="settings-panel" class="is-hidden" aria-label="Expert settings">
+      <h2 class="settings-title">Expert settings</h2>
+      <div class="settings-form">
+        <div class="field">
+          <label for="api-url">API URL</label>
+          <input type="url" id="api-url" />
+        </div>
+        <div class="field">
+          <label for="api-key">API Key</label>
+          <div class="api-key-row">
+            <input
+              type="password"
+              id="api-key"
+              autocomplete="off"
+              spellcheck="false"
+            />
             <button
               id="toggle-api-key-visibility"
               type="button"
-              class="circle transparent"
+              class="icon-btn"
               title="Show or hide API key"
               aria-label="Toggle API key visibility"
             >
-              <i id="api-key-eye-icon">visibility</i>
-            </button>
-          </div>
-          <div class="field label border textarea s12">
-            <textarea id="system-instruction" rows="8"></textarea>
-            <label for="system-instruction">System instruction</label>
-          </div>
-          <div class="field label border textarea s12">
-            <textarea id="prompt-template" rows="4"></textarea>
-            <label for="prompt-template">Prompt template</label>
-          </div>
-          <div class="s12 row">
-            <label class="max" for="youtube-subtitles">
-              Summarize YouTube subtitles
-            </label>
-            <label class="switch">
-              <input type="checkbox" id="youtube-subtitles" />
-              <span></span>
-            </label>
-          </div>
-          <p id="settings-error" class="s12 settings-error is-hidden"></p>
-          <div class="s12 settings-actions">
-            <button id="reset-settings" type="button" class="border">
-              <i>restart_alt</i>
-              <span>Reset defaults</span>
-            </button>
-            <button id="save-settings" type="button" class="border">
-              <i>save</i>
-              <span>Save</span>
-            </button>
-            <button id="update-settings" type="button">
-              <i>refresh</i>
-              <span>Save &amp; Re-summarize</span>
+              <svg
+                id="api-key-eye-icon"
+                class="icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
             </button>
           </div>
         </div>
-      </article>
-    </div>
+        <div class="field">
+          <label for="system-instruction">System instruction</label>
+          <textarea id="system-instruction" rows="7"></textarea>
+        </div>
+        <div class="field">
+          <label for="prompt-template">Prompt template</label>
+          <textarea id="prompt-template" rows="4"></textarea>
+        </div>
+        <label class="switch-row" for="youtube-subtitles">
+          <span>Summarize YouTube subtitles</span>
+          <input
+            type="checkbox"
+            id="youtube-subtitles"
+            class="switch-input"
+            role="switch"
+          />
+        </label>
+        <p id="settings-error" class="settings-error is-hidden"></p>
+        <div class="settings-actions">
+          <button id="reset-settings" type="button" class="btn btn-outline">
+            <svg
+              class="icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+            <span>Reset defaults</span>
+          </button>
+          <button id="save-settings" type="button" class="btn btn-outline">
+            <svg
+              class="icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"
+              />
+              <polyline points="17 21 17 13 7 13 7 21" />
+              <polyline points="7 3 7 8 15 8" />
+            </svg>
+            <span>Save</span>
+          </button>
+          <button id="update-settings" type="button" class="btn btn-primary">
+            <svg
+              class="icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+              <path d="M16 16h5v5" />
+            </svg>
+            <span>Save &amp; Re-summarize</span>
+          </button>
+        </div>
+      </div>
+    </section>
 
-    <div id="chat-messages" class="padding"></div>
+    <main id="chat-messages" aria-live="polite"></main>
 
-    <div id="status-bar" class="padding is-hidden">
+    <div id="status-bar" class="is-hidden">
       <div class="status-row">
         <p id="status-text" class="status-text">Thinking…</p>
-        <button id="cancel-button" type="button" class="small border is-hidden">
-          <i>stop</i>
+        <button
+          id="cancel-button"
+          type="button"
+          class="btn btn-outline is-hidden"
+        >
+          <svg
+            class="icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="6" y="6" width="12" height="12" rx="2" />
+          </svg>
           <span>Stop</span>
         </button>
       </div>
-      <progress></progress>
+      <div class="progress-track" role="progressbar" aria-label="Loading">
+        <div class="progress-bar"></div>
+      </div>
     </div>
 
-    <div id="input-row" class="row padding is-hidden">
-      <div class="field border round max no-margin">
-        <textarea
-          id="user-input"
-          placeholder="Ask a follow-up…"
-          rows="2"
-        ></textarea>
-      </div>
+    <footer id="input-row" class="is-hidden">
+      <textarea
+        id="user-input"
+        placeholder="Ask a follow-up…"
+        rows="1"
+      ></textarea>
       <button
         id="send-button"
         type="button"
-        class="circle"
+        class="btn btn-primary btn-send"
+        title="Send message"
         aria-label="Send message"
       >
-        <i>send</i>
+        <svg
+          class="icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m22 2-7 20-4-9-9-4Z" />
+          <path d="M22 2 11 13" />
+        </svg>
       </button>
-    </div>
-
-    <div id="toggle-input-nav" class="right-align padding">
-      <button id="toggle-input" type="button">
-        <i>add</i>
-        Ask follow-up
-      </button>
-    </div>
+    </footer>
   </body>
 </html>
