@@ -8,7 +8,7 @@ A browser extension that uses the Gemini API to summarize selected text from web
 - Chat interface — ask follow-up questions about the summarized content.
 - Responses rendered as HTML directly from the model.
 - Styled with [Beer CSS](https://www.beercss.com) (Material Design 3, bundled locally).
-- Customizable expert settings: API URL, API Key, Prompt Template, and YouTube subtitle summarization toggle.
+- Customizable expert settings: API URL, API Key, System Instruction, Prompt Template, and YouTube subtitle summarization toggle.
 - All assets bundled locally — no external requests at runtime.
 
 ## Technology Stack

@@ -39,7 +39,7 @@ This is a browser extension that adds a context menu item ("Summarize with AI") 
 1. User right-clicks → context menu triggers `src/background.js`
 2. `background.js` extracts selected text, YouTube subtitles (or canonical video URL fallback), or main page content and opens an 800×600 popup window
 3. `popup.js` receives the payload via `chrome.runtime.sendMessage` / `onMessage`
-4. `popup.js` reads settings from `chrome.storage.local` (API key, URL, prompt template, YouTube subtitles toggle)
+4. `popup.js` reads settings from `chrome.storage.local` (API key, URL, system instruction, prompt template, YouTube subtitles toggle)
 5. `popup.js` POSTs to the Gemini API (as text or multimodal `file_data` for YouTube URLs) and renders the HTML response directly via `innerHTML`
 6. If no text can be extracted, `not_found.html` (with `not_found.js`) is shown instead
 
@@ -66,6 +66,7 @@ This is a browser extension that adds a context menu item ("Summarize with AI") 
 
 - `API_KEY` — Gemini API key
 - `API_URL` — Gemini API endpoint (must contain `$GEMINI_API_KEY` placeholder)
+- `SYSTEM_INSTRUCTION` — persistent Gemini `system_instruction` controlling HTML-only output, language matching, and transcript handling
 - `PROMPT_TEMPLATE` — prompt sent to Gemini (must contain `$TEXT` placeholder)
 - `YOUTUBE_SUBTITLES` — boolean toggle (default `true`) enabling YouTube subtitle/URL summarization
 
