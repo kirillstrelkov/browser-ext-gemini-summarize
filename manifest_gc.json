@@ -1,9 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Summarize with Gemini",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "Browser extension that uses Gemini API to summarize text and YouTube videos.",
-  "permissions": ["contextMenus", "activeTab", "storage", "scripting"],
+  "permissions": [
+    "contextMenus",
+    "activeTab",
+    "storage",
+    "scripting"
+  ],
   "background": {
     "service_worker": "src/background.js"
   },
