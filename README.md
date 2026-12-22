@@ -85,6 +85,41 @@ Then load the extension as described above.
 | `npm run clean`     | Remove `dist/` and `manifest.json`                       |
 | `npm run clean:all` | Remove `dist/`, `manifest.json`, and `node_modules/`     |
 
+## Publishing to Firefox Add-ons (AMO)
+
+### One-time setup
+
+1. Install [`just`](https://github.com/casey/just).
+2. Generate API credentials (`JWT issuer` and `JWT secret`) at [AMO Manage API Keys](https://addons.mozilla.org/developers/addon/api/key/).
+3. Create a `.env` file in the repository root (gitignored):
+
+   ```env
+   AMO_JWT_ISSUER=user:12345678:901
+   AMO_JWT_SECRET=your-secret-here
+   ```
+
+4. Ensure `browser_specific_settings.gecko.id` in `manifest_ff.json` matches your AMO add-on UUID (wrapped in `{...}`).
+
+### Releasing a new version
+
+1. Bump the version (AMO rejects duplicate version numbers) and sync manifests:
+
+   ```bash
+   npm version patch --no-git-tag-version   # or minor / major
+   npm run sync:manifests
+   ```
+
+2. Validate and submit to AMO:
+
+   ```bash
+   just deploy-ff            # submits a listed update to AMO
+   just deploy-ff unlisted   # signs for self-distribution only
+   ```
+
+   `just deploy-ff` runs `npm run lint`, `npm test`, `web-ext lint`, and `web-ext sign` (passing `amo-metadata.json` automatically). Signed `.xpi` artifacts are written to `dist/ff-signed/`.
+
+3. If the icon changed and a custom listing image was previously uploaded on AMO, update it under **Developer Hub → Edit Product Page → Images** using `icons/icon-128.png`.
+
 ## License
 
 MIT
