@@ -5,7 +5,7 @@
   "description": "Browser extension that uses Gemini API to summarize text and YouTube videos.",
   "browser_specific_settings": {
     "gecko": {
-      "id": "summarize-with-gemini@kirillstrelkov.github.io",
+      "id": "{810dd0a2-65d6-4dad-acf8-6af0d8a84c09}",
       "strict_min_version": "140.0",
       "data_collection_permissions": {
         "required": [
