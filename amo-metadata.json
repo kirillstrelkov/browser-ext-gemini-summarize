@@ -1,0 +1,17 @@
+{
+  "categories": {
+    "firefox": ["feeds-news-blogging", "search-tools"]
+  },
+  "summary": {
+    "en-US": "Summarize selected text, web pages, and YouTube videos in a streaming chat popup using the Google Gemini API."
+  },
+  "homepage": {
+    "en-US": "https://github.com/kirillstrelkov/browser-ext-gemini-summarize"
+  },
+  "support_url": {
+    "en-US": "https://github.com/kirillstrelkov/browser-ext-gemini-summarize/issues"
+  },
+  "version": {
+    "license": "MIT"
+  }
+}
