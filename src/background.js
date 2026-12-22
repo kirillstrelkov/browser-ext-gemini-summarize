@@ -98,6 +98,7 @@ function executeScriptSafe(details) {
 }
 
 function registerContextMenu() {
+  if (!chrome.contextMenus?.removeAll || !chrome.contextMenus?.create) return;
   chrome.contextMenus.removeAll(() => {
     void chrome.runtime.lastError;
     chrome.contextMenus.create(
@@ -735,13 +736,28 @@ async function extractYouTubeSubtitles() {
 }
 
 function openPopupWindow(requestId) {
-  const url = `src/popup/popup.html?id=${encodeURIComponent(requestId)}`;
-  chrome.windows.create({
-    url: chrome.runtime.getURL(url),
-    type: "popup",
-    width: 800,
-    height: 600,
-  });
+  const fullUrl = chrome.runtime.getURL(
+    `src/popup/popup.html?id=${encodeURIComponent(requestId)}`,
+  );
+  if (chrome.windows?.create) {
+    chrome.windows.create(
+      {
+        url: fullUrl,
+        type: "popup",
+        width: 800,
+        height: 600,
+      },
+      () => {
+        if (chrome.runtime.lastError && chrome.tabs?.create) {
+          chrome.tabs.create({ url: fullUrl });
+        }
+      },
+    );
+    return;
+  }
+  if (chrome.tabs?.create) {
+    chrome.tabs.create({ url: fullUrl });
+  }
 }
 
 async function extractFromTab(tab, { frameId, checkSelection }) {
@@ -874,16 +890,18 @@ async function triggerSummarize({
   await writeRequestState(requestId, result);
 }
 
-chrome.contextMenus.onClicked.addListener((info, tab) => {
-  if (info.menuItemId !== "rcm-summarize") return;
-  void triggerSummarize({
-    selectionText: info.selectionText,
-    tab,
-    pageUrl: info.pageUrl || tab?.url,
-    frameId: info.frameId,
-    checkSelection: false,
+if (chrome.contextMenus?.onClicked) {
+  chrome.contextMenus.onClicked.addListener((info, tab) => {
+    if (info.menuItemId !== "rcm-summarize") return;
+    void triggerSummarize({
+      selectionText: info.selectionText,
+      tab,
+      pageUrl: info.pageUrl || tab?.url,
+      frameId: info.frameId,
+      checkSelection: false,
+    });
   });
-});
+}
 
 const actionApi = chrome.action || chrome.browserAction;
 if (actionApi?.onClicked) {

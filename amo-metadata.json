@@ -5,6 +5,9 @@
   "summary": {
     "en-US": "Summarize selected text, web pages, and YouTube videos in a streaming chat popup using the Google Gemini API."
   },
+  "description": {
+    "en-US": "A lightweight, zero-dependency browser extension that uses the Google Gemini API to summarize selected text, web pages, and YouTube videos in a streaming chat popup.\n\n<b>Features</b>\n<ul><li>Summarize selected text, main page content, or YouTube videos (via subtitles or video URL fallback).</li><li>Trigger from the right-click context menu, the toolbar icon, or the <code>Alt+Shift+S</code> keyboard shortcut.</li><li>Real-time streaming responses with Stop/Cancel, Retry, and one-click Copy controls.</li><li>Interactive chat interface to ask follow-up questions about the summarized content.</li><li>Safe HTML rendering with strict DOM sanitization and automatic Light/Dark mode.</li><li>Customizable expert settings: API URL, API Key (sent via the <code>x-goog-api-key</code> header), System Instruction, Prompt Template, and YouTube subtitle toggle.</li></ul>\n\n<b>Getting Started</b>\nTo use the Gemini API, you need an API key. You can create one for free in <a href=\"https://aistudio.google.com/app/apikey\">Google AI Studio</a>, then open the extension's Expert Settings to paste your key."
+  },
   "homepage": {
     "en-US": "https://github.com/kirillstrelkov/browser-ext-gemini-summarize"
   },
